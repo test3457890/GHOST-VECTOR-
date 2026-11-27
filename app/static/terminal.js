@@ -188,11 +188,11 @@ function initBootSequence() {
     const id = setTimeout(() => {
       if (closed) return;
       logEl.textContent += (idx > 0 ? "\n" : "") + line;
-    }, idx * 420);
+    }, idx * 650);
     timerIds.push(id);
   });
 
-  timerIds.push(setTimeout(closeBoot, lines.length * 420 + 1100));
+  timerIds.push(setTimeout(closeBoot, lines.length * 650 + 4500));
 
   if (skipBtn) skipBtn.addEventListener("click", closeBoot);
   document.addEventListener("keydown", (e) => {
