@@ -2,15 +2,18 @@
 """
 Local native launcher for GHOST VECTOR (Windows / macOS / Linux without Docker).
 
-Loads config/flags.env (creating it from config/flags.example.env on first run
-with a random SECRET_KEY, practice PRIZE_KEY_HASH, and initial ADMIN_PASS),
-generates challenge data into data/ if missing, and starts a multi-threaded
-local server on 127.0.0.1:8080.
+Usage:
+    python tools/run_local.py start   # default: initialize config/data and run server
+    python tools/run_local.py stop    # stop a running local server
+    python tools/run_local.py reset   # confirm and wipe local data/
+    python tools/run_local.py test    # run pytest and bandit
 """
 
+import argparse
 import hashlib
 import os
 import secrets
+import shutil
 import signal
 import subprocess  # nosec B404
 import sys
@@ -71,7 +74,7 @@ def ensure_config():
     return env
 
 
-def main():
+def cmd_start():
     env = ensure_config()
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     for k, v in env.items():
@@ -96,12 +99,49 @@ def main():
     gv_app.ensure_db()
     port = int(os.environ.get("PORT", "8080"))
     print(f"[GHOST VECTOR] Listening on http://127.0.0.1:{port}/board")
-    print("[GHOST VECTOR] Press Ctrl+C or run Stop-GHOST-VECTOR.bat to stop.")
+    print("[GHOST VECTOR] Press Ctrl+C or run 'python tools/run_local.py stop' to stop.")
     try:
         gv_app.app.run(host="127.0.0.1", port=port, threaded=True, use_reloader=False)
     finally:
         if PID_FILE.exists():
             PID_FILE.unlink(missing_ok=True)
+
+
+def cmd_stop():
+    if not PID_FILE.exists():
+        print("No running local server PID file found.")
+        return
+    try:
+        pid = int(PID_FILE.read_text(encoding="utf-8").strip())
+        os.kill(pid, signal.SIGTERM)
+        print(f"Stopped GHOST VECTOR server (PID {pid}).")
+    except Exception as e:
+        print(f"Could not stop PID: {e}")
+    finally:
+        PID_FILE.unlink(missing_ok=True)
+
+
+def cmd_reset():
+    ans = input("WARNING: This deletes all local scores, users, and telemetry data. Type YES to confirm: ")
+    if ans.strip().upper() != "YES":
+        print("Reset cancelled.")
+        return
+    cmd_stop()
+    if DATA_DIR.exists():
+        shutil.rmtree(DATA_DIR)
+        print("Cleared local data/ directory.")
+
+
+def cmd_test():
+    subprocess.run([sys.executable, "-m", "pytest", "-v"], cwd=str(ROOT), check=True)  # nosec B603
+    subprocess.run([sys.executable, "-m", "bandit", "-r", "app", "tools"], cwd=str(ROOT), check=True)  # nosec B603
+
+
+def main():
+    ap = argparse.ArgumentParser(description="GHOST VECTOR local launcher")
+    ap.add_argument("action", nargs="?", default="start", choices=["start", "stop", "reset", "test"])
+    args = ap.parse_args()
+    {"start": cmd_start, "stop": cmd_stop, "reset": cmd_reset, "test": cmd_test}[args.action]()
 
 
 if __name__ == "__main__":

@@ -12,11 +12,16 @@ Steps:
    git clone https://github.com/test3457890/GHOST-VECTOR-.git
    cd GHOST-VECTOR-
    ```
-2. Double-click `Start-GHOST-VECTOR.bat` (or run it from Command Prompt / PowerShell).
-   - On first run, it creates `.venv`, installs dependencies from `app/requirements.txt`, creates `config/flags.env` from `config/flags.example.env` (with a random `SECRET_KEY`, a practice `PRIZE_KEY_HASH`, and an initial `ADMIN_PASS` printed in the server window), generates the challenge telemetry files in `data/`, and opens `http://127.0.0.1:8080/board`.
-3. To stop the server: run `Stop-GHOST-VECTOR.bat`.
-4. To reset all scores, accounts, and challenge files: run `Reset-GHOST-VECTOR.bat` and type `YES` to confirm.
-5. To run automated tests and security scans: run `Test-GHOST-VECTOR.bat`.
+2. Create the virtual environment, install dependencies, and start the server:
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r app\requirements.txt
+   .\.venv\Scripts\python.exe tools\run_local.py
+   ```
+   - On first run, it creates `config/flags.env` from `config/flags.example.env` (with a random `SECRET_KEY`, a practice `PRIZE_KEY_HASH`, and an initial `ADMIN_PASS` printed in the console), generates the challenge telemetry files in `data/`, and listens at `http://127.0.0.1:8080/board`.
+3. To stop the server: press `Ctrl+C` or run `.\.venv\Scripts\python.exe tools\run_local.py stop`.
+4. To reset all scores, accounts, and challenge files: run `.\.venv\Scripts\python.exe tools\run_local.py reset` and type `YES` to confirm.
+5. To run automated tests and security scans: run `.\.venv\Scripts\python.exe tools\run_local.py test`.
 
 ## Option 2: Docker Deployment (Windows, macOS, Linux)
 

@@ -8,7 +8,7 @@
 
 ### Quick Start (Windows Standalone Mode)
 
-Double-click **`Start-GHOST-VECTOR.bat`** to launch the full self-contained CTF platform (registration, teams, Mission Board, hints, leaderboard, Admin Console, and HANDSHAKE.SYS) at `http://127.0.0.1:8080/board`. Use `Stop-GHOST-VECTOR.bat`, `Reset-GHOST-VECTOR.bat`, and `Test-GHOST-VECTOR.bat` to stop, reset, or test. See [PLAYER-GUIDE.md](PLAYER-GUIDE.md) and [ADMIN-GUIDE.md](ADMIN-GUIDE.md).
+Run **`python tools/run_local.py`** (inside `.venv` or system Python with `app/requirements.txt`) to launch the full self-contained CTF platform (registration, teams, Mission Board, hints, leaderboard, Admin Console, and HANDSHAKE.SYS) at `http://127.0.0.1:8080/board`. Use `stop`, `reset`, or `test` subcommands to stop, reset, or test. See [PLAYER-GUIDE.md](PLAYER-GUIDE.md) and [ADMIN-GUIDE.md](ADMIN-GUIDE.md).
 
 ![HANDSHAKE.SYS final stage](docs/images/terminal-handshake-locked.png)
 
