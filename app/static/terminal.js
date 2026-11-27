@@ -1,11 +1,18 @@
-// GHOST VECTOR recovery terminal. Loaded as a file so the CSP can forbid inline script.
+// GHOST VECTOR recovery terminal & Mission Control client script.
 "use strict";
+
+function csrfToken() {
+  return (document.body && document.body.dataset && document.body.dataset.csrf) || "";
+}
 
 async function post(url, body) {
   try {
+    const headers = { "Content-Type": "application/json" };
+    const tok = csrfToken();
+    if (tok) headers["X-CSRF-Token"] = tok;
     const r = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify(body),
       credentials: "same-origin",
     });
@@ -67,10 +74,70 @@ async function transmit() {
   }
 }
 
+async function submitChallengeFlag(btn) {
+  const cid = parseInt(btn.dataset.chalId, 10);
+  const input = document.getElementById("flag-input-" + cid);
+  const msg = document.getElementById("chal-msg-" + cid);
+  if (!input || !msg) return;
+  busy(msg, "verifying signature...");
+  const res = await post("/api/board/submit", { challenge_id: cid, flag: input.value });
+  show(msg, res);
+  if (res.ok) setTimeout(() => { window.location.reload(); }, 900);
+}
+
+async function unlockHint(btn) {
+  const hid = parseInt(btn.dataset.hintId, 10);
+  const cost = parseInt(btn.dataset.cost || "0", 10);
+  if (cost > 0 && !window.confirm("Unlock this hint for " + cost + " points?")) return;
+  const res = await post("/api/board/hint", { hint_id: hid });
+  if (res.ok) {
+    const box = document.getElementById("hint-text-" + hid);
+    if (box) {
+      box.textContent = res.content;
+      btn.remove();
+    }
+    const sc = document.getElementById("player-score");
+    if (sc && typeof res.score === "number") sc.textContent = String(res.score);
+  }
+}
+
+function updateCountdown() {
+  const el = document.getElementById("comp-timer");
+  if (!el || !el.dataset.end) return;
+  const target = Date.parse(el.dataset.end);
+  if (Number.isNaN(target)) return;
+  const diff = Math.max(0, Math.floor((target - Date.now()) / 1000));
+  const h = String(Math.floor(diff / 3600)).padStart(2, "0");
+  const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+  const s = String(diff % 60).padStart(2, "0");
+  el.textContent = diff > 0 ? (h + ":" + m + ":" + s) : "00:00:00 (ENDED)";
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   on("send-uplink", uplink);
   onEnter("flag", uplink);
   on("lock", lockMarkers);
   on("tx", transmit);
   onEnter("coord", transmit);
+
+  document.querySelectorAll(".js-submit-flag").forEach((btn) => {
+    btn.addEventListener("click", () => submitChallengeFlag(btn));
+  });
+  document.querySelectorAll(".js-flag-input").forEach((inp) => {
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const cid = inp.dataset.chalId;
+        const btn = document.querySelector('.js-submit-flag[data-chal-id="' + cid + '"]');
+        if (btn) submitChallengeFlag(btn);
+      }
+    });
+  });
+  document.querySelectorAll(".js-unlock-hint").forEach((btn) => {
+    btn.addEventListener("click", () => unlockHint(btn));
+  });
+
+  updateCountdown();
+  if (document.getElementById("comp-timer")) {
+    setInterval(updateCountdown, 1000);
+  }
 });

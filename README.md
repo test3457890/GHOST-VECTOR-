@@ -4,7 +4,11 @@
 
 > **Prototype / proof-of-concept demo by Stuff Studios.** Built for AstroSec training events and classrooms. This isn't a hardened production service.
 
-**New here? Start with the [illustrated Setup Guide](docs/SETUP_GUIDE.md).**
+**New here? Start with [INSTALLATION.md](INSTALLATION.md) (Windows one-click launchers & Docker) or the [illustrated Setup Guide](docs/SETUP_GUIDE.md).**
+
+### Quick Start (Windows Standalone Mode)
+
+Double-click **`Start-GHOST-VECTOR.bat`** to launch the full self-contained CTF platform (registration, teams, Mission Board, hints, leaderboard, Admin Console, and HANDSHAKE.SYS) at `http://127.0.0.1:8080/board`. Use `Stop-GHOST-VECTOR.bat`, `Reset-GHOST-VECTOR.bat`, and `Test-GHOST-VECTOR.bat` to stop, reset, or test. See [PLAYER-GUIDE.md](PLAYER-GUIDE.md) and [ADMIN-GUIDE.md](ADMIN-GUIDE.md).
 
 ![HANDSHAKE.SYS final stage](docs/images/terminal-handshake-locked.png)
 

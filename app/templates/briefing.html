@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}MISSION BRIEFING{% endblock %}
+{% block body %}
+<h1>MISSION BRIEFING: GHOST VECTOR</h1>
+<p class="sub">ASTROSEC DEEP SPACE RECOVERY // CONTESTANT HANDBOOK <span class="blink">_</span></p>
+
+<div class="box"><pre>
+INCIDENT 26-0314
+Experimental relay satellite GHOST-01 was declared lost eleven years ago.
+It just woke up and started broadcasting corrupted housekeeping telemetry
+on a dead downlink. Your mission is to decode its signals and bring it home.
+</pre></div>
+
+<h2>HOW TO PARTICIPATE</h2>
+<div class="box">
+  <p>1. <strong>Register or Log In:</strong> Create a contestant callsign on the <a href="{{ url_for('register') }}">Register</a> page (solo or squadron).</p>
+  <p>2. <strong>Phase 1 (Ghost Signal):</strong> Open the <a href="{{ url_for('board') }}">Mission Board</a>, download <code>ghost_telemetry.csv</code>, and solve G1, G2, and G3.</p>
+  <p>3. <strong>Unlock Phase 2:</strong> Solving <strong>G1 Power Loss</strong> unlocks Phase 2 (<code>vector_telemetry.csv</code> and <code>starmap.png</code>).</p>
+  <p>4. <strong>Phase 2 (Silent Vector):</strong> Recover all four navigation marker codes (<code>NAV_WORD_WORD_N</code>).</p>
+  <p>5. <strong>FINAL (HANDSHAKE.SYS):</strong> Once V1 through V4 are solved, open <a href="{{ url_for('handshake') }}">HANDSHAKE.SYS</a>, lock in your markers, verify with a judge (or use your alignment slate), transmit the master coordinate, and submit the revealed final flag.</p>
+</div>
+
+<h2>FLAG FORMAT &amp; HINTS</h2>
+<div class="box">
+  <p><strong>Phase 1 &amp; FINAL:</strong> <code>AstroSec{...}</code> (case-insensitive)</p>
+  <p><strong>Phase 2:</strong> Bare code <code>NAV_...</code> or wrapped <code>AstroSec{NAV_...}</code> (case-insensitive)</p>
+  <p><strong>Hints:</strong> Each challenge has 3 hints. Hint 1 is free; Hint 2 costs 10%; Hint 3 costs 25%.</p>
+  <p><strong>Tools:</strong> Python, Excel/LibreOffice, CyberChef, GIMP/Pillow, or any standard forensics toolset.</p>
+</div>
+{% endblock %}

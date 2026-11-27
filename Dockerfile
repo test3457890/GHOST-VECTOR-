@@ -15,7 +15,7 @@ RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r re
     && rm -rf /usr/local/lib/python3.12/ensurepip/_bundled
 COPY app/ /app/
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh && useradd -m ctf && mkdir -p /app/data && chown -R ctf /app/data
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh && useradd -m ctf && mkdir -p /app/data && chown -R ctf /app/data
 USER ctf
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/health')"

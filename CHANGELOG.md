@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 (2026-11-27)
+
+- **Built-in Mission Control CTF Platform:** Added SQLite-backed contestant registration, login/logout, individual and squadron (team) participation, Mission Board (`/board`) with prerequisite unlocking, hint unlocking with point deductions, live Leaderboard (`/leaderboard`), competition timer, and completion banner.
+- **Admin Console (`/admin`):** Added challenge CRUD, hint management, contestant/squadron management, score adjustments, competition start/pause/end/reset, submissions & suspicious activity monitor, JSON/CSV export, SQLite hot backup/restore, and Admin Practice/Test Mode.
+- **Windows Launchers & Native Runner:** Added `Start-GHOST-VECTOR.bat`, `Stop-GHOST-VECTOR.bat`, `Reset-GHOST-VECTOR.bat`, `Test-GHOST-VECTOR.bat`, and `tools/run_local.py` for one-click Windows setup and play.
+- **Docker Windows CRLF Fix:** Added `.gitattributes` and `sed -i 's/\r$//' /entrypoint.sh` in `Dockerfile` so Docker builds on Windows never fail with `exec /entrypoint.sh: no such file or directory`.
+- **Concurrency & Load Hardening:** Configured SQLite WAL mode, `busy_timeout=10000`, and pre-transaction PBKDF2-SHA256 hashing. Verified up to 100 concurrent simulated contestants.
+- **Documentation & Tests:** Added `INSTALLATION.md`, `PLAYER-GUIDE.md`, `ADMIN-GUIDE.md`, `SECURITY.md`, `TEST-REPORT.md`, `KNOWN-ISSUES.md`, and `tests/test_platform.py`.
+
 ## 2.1.0 (2026-11-18)
 
 - **Locked up:** the walkthrough, solver, judge guide, slate card and tested flags are now stored only in `staff/ghost-vector-staff.7z` (AES-256, encrypted file names). `tools/staff_vault.py` unlocks and locks it. The plain-text copies and the tested marker codes were scrubbed from the git history.

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}LOGIN{% endblock %}
+{% block body %}
+<h1>OPERATOR LOGIN</h1>
+<p class="sub">ASTROSEC MISSION CONTROL // AUTHENTICATION <span class="blink">_</span></p>
+{% if error %}<div class="box bad-box">&gt; {{ error }}</div>{% endif %}
+<form class="box" method="post" action="{{ url_for('login') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="username">CALLSIGN (USERNAME)</label>
+  <input id="username" name="username" required autocomplete="username">
+  <label for="password">ACCESS KEY (PASSWORD)</label>
+  <input id="password" name="password" type="password" required autocomplete="current-password">
+  <button type="submit">AUTHENTICATE</button>
+</form>
+<p class="dim">New operator? <a href="{{ url_for('register') }}">Register a callsign</a>.</p>
+{% endblock %}

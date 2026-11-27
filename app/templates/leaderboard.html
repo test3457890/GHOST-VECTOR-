@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}LEADERBOARD{% endblock %}
+{% block body %}
+<h1>MISSION LEADERBOARD</h1>
+<p class="sub">ASTROSEC DEEP SPACE RECOVERY // RANKINGS ({{ state.get('status', 'running')|upper }}) <span class="blink">_</span></p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>RANK</th>
+        <th>OPERATOR</th>
+        <th>SQUADRON</th>
+        <th>SIGNALS</th>
+        <th>SCORE</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>#{{ loop.index }}</td>
+        <td>{{ r['username'] }}</td>
+        <td>{{ r['team_name'] }}</td>
+        <td>{{ r['solves'] }}</td>
+        <td><strong>{{ r['score'] }}</strong></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="dim">No operators registered yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}PROFILE{% endblock %}
+{% block body %}
+<h1>OPERATOR DOSSIER</h1>
+<p class="sub">{{ user['username'] }} // {{ user['role']|upper }} <span class="blink">_</span></p>
+{% if message %}<div class="box">&gt; {{ message }}</div>{% endif %}
+{% if error %}<div class="box bad-box">&gt; {{ error }}</div>{% endif %}
+
+<div class="stats-bar">
+  <div class="stat"><small>CALLSIGN</small><strong>{{ user['username'] }}</strong></div>
+  <div class="stat"><small>SCORE</small><strong>{{ score }}</strong></div>
+  <div class="stat"><small>SQUADRON</small><strong>{{ user['team_name'] or 'INDIVIDUAL' }}</strong></div>
+  {% if user['team_invite'] %}
+  <div class="stat"><small>INVITE CODE</small><strong>{{ user['team_invite'] }}</strong></div>
+  {% endif %}
+</div>
+
+<h2>SQUADRON MANAGEMENT</h2>
+{% if user['team_id'] %}
+<form class="box" method="post" action="{{ url_for('profile') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="action" value="leave_team">
+  <p>You are currently assigned to squadron <strong>{{ user['team_name'] }}</strong> (invite code: <code>{{ user['team_invite'] }}</code>).</p>
+  <button type="submit" class="btn-warn">LEAVE SQUADRON</button>
+</form>
+{% else %}
+<div class="grid-2">
+  <form class="box" method="post" action="{{ url_for('profile') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="create_team">
+    <label for="team_name">CREATE SQUADRON</label>
+    <input id="team_name" name="team_name" required maxlength="40" placeholder="Squadron Name">
+    <button type="submit">CREATE</button>
+  </form>
+  <form class="box" method="post" action="{{ url_for('profile') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="join_team">
+    <label for="invite_code">JOIN SQUADRON</label>
+    <input id="invite_code" name="invite_code" required maxlength="20" placeholder="8-char Invite Code">
+    <button type="submit">JOIN</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

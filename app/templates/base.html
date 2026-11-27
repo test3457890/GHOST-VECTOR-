@@ -3,11 +3,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}GHOST VECTOR{% endblock %} | AstroSec Recovery Terminal</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='crt.css') }}"></head>
-<body><div class="wrap">
-<div class="nav">ASTROSEC DEEP SPACE RECOVERY TEAM // TERMINAL 7 // <a href="{{ url_for('index') }}">PHASE 1</a>
-{% if unlocked is not defined or unlocked %} // <a href="{{ url_for('vector') }}">PHASE 2</a> // <a href="{{ url_for('handshake') }}">HANDSHAKE.SYS</a>{% endif %}</div>
+<body data-csrf="{{ csrf_token }}"><div class="wrap">
+<div class="nav">
+  <span>ASTROSEC DEEP SPACE RECOVERY // TERMINAL 7</span>
+  <span class="nav-links">
+    <a href="{{ url_for('index') }}">PHASE 1</a>
+    {% if unlocked is not defined or unlocked %} // <a href="{{ url_for('vector') }}">PHASE 2</a> // <a href="{{ url_for('handshake') }}">HANDSHAKE.SYS</a>{% endif %}
+    // <a href="{{ url_for('board') }}">MISSION BOARD</a>
+    // <a href="{{ url_for('leaderboard') }}">LEADERBOARD</a>
+    // <a href="{{ url_for('briefing') }}">BRIEFING</a>
+    {% if nav_user %}
+      // <a href="{{ url_for('profile') }}">{{ nav_user['username'] }}</a>
+      {% if nav_user['role'] == 'admin' %} // <a href="{{ url_for('admin_dashboard') }}">ADMIN</a>{% endif %}
+      <form class="inline-form" method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="link-btn">LOGOUT</button>
+      </form>
+    {% else %}
+      // <a href="{{ url_for('login') }}">LOGIN</a>
+      // <a href="{{ url_for('register') }}">REGISTER</a>
+    {% endif %}
+  </span>
+</div>
+{% if test_mode %}
+<div class="box warn-box">&gt; ADMIN PRACTICE MODE ACTIVE: Your solves and hints do not affect the public leaderboard.</div>
+{% endif %}
 {% block body %}{% endblock %}
 </div>
 <script src="{{ url_for('static', filename='terminal.js') }}"></script>
-
 </body></html>

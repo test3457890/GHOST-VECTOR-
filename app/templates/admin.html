@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}ADMIN CONSOLE{% endblock %}
+{% block body %}
+<h1>MISSION CONTROL // ADMIN</h1>
+<p class="sub">RESTRICTED OPERATIONS CONSOLE <span class="blink">_</span></p>
+
+<h2>COMPETITION STATE &amp; PRACTICE MODE</h2>
+<div class="grid-2">
+  <form class="box" method="post" action="{{ url_for('admin_competition') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="status">COMPETITION STATUS</label>
+    <select id="status" name="status">
+      {% for s in ['running', 'paused', 'ended', 'not_started'] %}
+      <option value="{{ s }}" {% if state.get('status') == s %}selected{% endif %}>{{ s|upper }}</option>
+      {% endfor %}
+    </select>
+    <label for="mode">SCORING MODE</label>
+    <select id="mode" name="mode">
+      {% for m in ['individual', 'team'] %}
+      <option value="{{ m }}" {% if state.get('mode') == m %}selected{% endif %}>{{ m|upper }}</option>
+      {% endfor %}
+    </select>
+    <label for="end_time">END TIME (ISO UTC, e.g. 2026-12-01T18:00:00Z, optional)</label>
+    <input id="end_time" name="end_time" value="{{ state.get('end_time', '') }}">
+    <button type="submit">SAVE SETTINGS</button>
+  </form>
+
+  <div class="box">
+    <h3>ADMIN PRACTICE / TEST MODE</h3>
+    <p>Test challenges on the Mission Board without affecting the public leaderboard.</p>
+    <form class="inline-form" method="post" action="{{ url_for('admin_test_mode') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="toggle">
+      <button type="submit" class="{% if test_mode %}btn-warn{% endif %}">
+        {% if test_mode %}DISABLE TEST MODE{% else %}ENABLE TEST MODE{% endif %}
+      </button>
+    </form>
+    <form class="inline-form" method="post" action="{{ url_for('admin_test_mode') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="reset">
+      <button type="submit" class="btn-sm">RESET MY TEST SOLVES</button>
+    </form>
+    <hr>
+    <h3>EXPORT &amp; BACKUP</h3>
+    <a class="btn" href="{{ url_for('admin_export', format='json') }}">EXPORT JSON</a>
+    <a class="btn" href="{{ url_for('admin_export', format='csv') }}">EXPORT CSV</a>
+    <a class="btn" href="{{ url_for('admin_backup') }}">DOWNLOAD DB BACKUP</a>
+  </div>
+</div>
+
+<h2>CHALLENGES ({{ chals|length }})</h2>
+{% for c in chals %}
+<div class="chal-card">
+  <form method="post" action="{{ url_for('admin_challenge_save') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="id" value="{{ c['id'] }}">
+    <div class="grid-2">
+      <div>
+        <label>NAME (SLUG: {{ c['slug'] }})</label>
+        <input name="name" value="{{ c['name'] }}" required>
+      </div>
+      <div>
+        <label>CATEGORY</label>
+        <input name="category" value="{{ c['category'] }}" required>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label>POINTS</label>
+        <input name="points" type="number" value="{{ c['points'] }}" min="0" max="10000" required>
+      </div>
+      <div>
+        <label>PREREQUISITE SLUGS (COMMA-SEPARATED)</label>
+        <input name="requires_slug" value="{{ c['requires_slug'] }}">
+      </div>
+    </div>
+    <label>DESCRIPTION</label>
+    <textarea name="description" rows="3" required>{{ c['description'] }}</textarea>
+    <div class="grid-2">
+      <div>
+        <label>NEW FLAG (LEAVE BLANK TO KEEP CURRENT HASH)</label>
+        <input name="flag" placeholder="Leave blank to keep existing">
+      </div>
+      <div>
+        <label>ENABLED</label>
+        <select name="enabled">
+          <option value="1" {% if c['enabled'] %}selected{% endif %}>ENABLED</option>
+          <option value="0" {% if not c['enabled'] %}selected{% endif %}>DISABLED</option>
+        </select>
+      </div>
+    </div>
+    <button type="submit" class="btn-sm">UPDATE CHALLENGE</button>
+  </form>
+
+  <div class="msg">
+    <strong>HINTS:</strong>
+    {% for h in hints_by_chal[c['id']] %}
+    <div class="hint-item">
+      #{{ h['sort_order'] }} ({{ h['cost'] }} pts): {{ h['content'] }}
+      <form class="inline-form" method="post" action="{{ url_for('admin_hint_delete') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="hint_id" value="{{ h['id'] }}">
+        <button type="submit" class="btn-sm btn-bad">DELETE</button>
+      </form>
+    </div>
+    {% endfor %}
+    <form class="row-form" method="post" action="{{ url_for('admin_hint_add') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="challenge_id" value="{{ c['id'] }}">
+      <input name="content" placeholder="New hint text..." required>
+      <input name="cost" type="number" value="0" min="0" max="5000">
+      <button type="submit" class="btn-sm">ADD HINT</button>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+<h2>CREATE NEW CHALLENGE</h2>
+<form class="box" method="post" action="{{ url_for('admin_challenge_save') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="enabled" value="1">
+  <div class="grid-2">
+    <div><label>NAME</label><input name="name" required></div>
+    <div><label>CATEGORY</label><input name="category" value="Phase 2: Silent Vector" required></div>
+  </div>
+  <div class="grid-2">
+    <div><label>POINTS</label><input name="points" type="number" value="100" required></div>
+    <div><label>FLAG</label><input name="flag" required placeholder="AstroSec{...}"></div>
+  </div>
+  <label>DESCRIPTION</label>
+  <textarea name="description" rows="2" required></textarea>
+  <button type="submit">CREATE CHALLENGE</button>
+</form>
+
+<h2>CONTESTANTS &amp; SQUADRONS</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>CALLSIGN</th><th>ROLE</th><th>SQUADRON</th><th>ADJ</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u['id'] }}</td>
+        <td>{{ u['username'] }}</td>
+        <td>{{ u['role'] }}</td>
+        <td>{{ u['team_name'] or '-' }}</td>
+        <td>{{ u['score_adjustment'] }}</td>
+        <td>{{ 'ACTIVE' if u['is_active'] else 'DISABLED' }}</td>
+        <td>
+          {% if u['role'] != 'admin' %}
+          <form class="inline-form" method="post" action="{{ url_for('admin_user_update') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="user_id" value="{{ u['id'] }}">
+            <input type="hidden" name="action" value="toggle_active">
+            <button type="submit" class="btn-sm btn-warn">{{ 'DISABLE' if u['is_active'] else 'ENABLE' }}</button>
+          </form>
+          <form class="inline-form" method="post" action="{{ url_for('admin_user_update') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="user_id" value="{{ u['id'] }}">
+            <input type="hidden" name="action" value="adjust_score">
+            <input type="hidden" name="delta" value="50">
+            <button type="submit" class="btn-sm">+50</button>
+          </form>
+          <form class="inline-form" method="post" action="{{ url_for('admin_user_update') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="user_id" value="{{ u['id'] }}">
+            <input type="hidden" name="action" value="delete">
+            <button type="submit" class="btn-sm btn-bad">DELETE</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>SUSPICIOUS ACTIVITY ({{ suspicious|length }})</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>TIME</th><th>USER</th><th>CHALLENGE</th><th>REASON</th><th>IP</th></tr></thead>
+    <tbody>
+      {% for s in suspicious %}
+      <tr>
+        <td>{{ s['submitted_at'] }}</td>
+        <td>{{ s['username'] }}</td>
+        <td>{{ s['challenge_name'] }}</td>
+        <td class="warn">{{ s['suspicious_reason'] }}</td>
+        <td>{{ s['ip_addr'] }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="dim">No suspicious activity flagged.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>RECENT SUBMISSIONS</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>TIME</th><th>USER</th><th>CHALLENGE</th><th>RESULT</th><th>IP</th></tr></thead>
+    <tbody>
+      {% for s in subs %}
+      <tr>
+        <td>{{ s['submitted_at'] }}</td>
+        <td>{{ s['username'] }}</td>
+        <td>{{ s['challenge_name'] }}</td>
+        <td class="{{ 'ok' if s['is_correct'] else 'bad' }}">{{ 'CORRECT' if s['is_correct'] else 'WRONG' }}</td>
+        <td>{{ s['ip_addr'] }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="dim">No submissions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>RESTORE &amp; RESET</h2>
+<div class="grid-2">
+  <form class="box" method="post" action="{{ url_for('admin_restore') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="backup">RESTORE SQLITE BACKUP (.db)</label>
+    <input id="backup" name="backup" type="file" accept=".db" required>
+    <button type="submit" class="btn-warn">RESTORE BACKUP</button>
+  </form>
+  <form class="box bad-box" method="post" action="{{ url_for('admin_reset') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="confirm">TYPE "RESET" TO WIPE SCORES &amp; SUBMISSIONS</label>
+    <input id="confirm" name="confirm" required placeholder="RESET">
+    <label><input type="checkbox" name="wipe_users" value="1"> Also delete all contestant accounts &amp; squadrons</label>
+    <button type="submit" class="btn-bad">RESET COMPETITION</button>
+  </form>
+</div>
+{% endblock %}

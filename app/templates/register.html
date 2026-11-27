@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}REGISTER{% endblock %}
+{% block body %}
+<h1>OPERATOR REGISTRATION</h1>
+<p class="sub">ASTROSEC MISSION CONTROL // NEW CALLSIGN <span class="blink">_</span></p>
+{% if error %}<div class="box bad-box">&gt; {{ error }}</div>{% endif %}
+<form class="box" method="post" action="{{ url_for('register') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="username">CALLSIGN (3-32 chars: letters, numbers, _ or -)</label>
+  <input id="username" name="username" required pattern="[A-Za-z0-9_-]{3,32}" autocomplete="username">
+  <label for="email">COMM ADDRESS (OPTIONAL EMAIL)</label>
+  <input id="email" name="email" type="email" autocomplete="email">
+  <label for="password">ACCESS KEY (MIN 8 CHARS)</label>
+  <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+
+  <label for="team_action">PARTICIPATION MODE</label>
+  <select id="team_action" name="team_action">
+    <option value="none">Individual Operator</option>
+    <option value="create">Create New Squadron (Team)</option>
+    <option value="join">Join Existing Squadron (Invite Code)</option>
+  </select>
+  <div class="grid-2">
+    <div>
+      <label for="team_name">NEW SQUADRON NAME (IF CREATING)</label>
+      <input id="team_name" name="team_name" maxlength="40">
+    </div>
+    <div>
+      <label for="invite_code">SQUADRON INVITE CODE (IF JOINING)</label>
+      <input id="invite_code" name="invite_code" maxlength="20">
+    </div>
+  </div>
+  <button type="submit">ENLIST</button>
+</form>
+<p class="dim">Already registered? <a href="{{ url_for('login') }}">Log in here</a>.</p>
+{% endblock %}

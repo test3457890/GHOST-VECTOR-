@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}MISSION BOARD{% endblock %}
+{% block body %}
+<h1>MISSION CONTROL BOARD</h1>
+<p class="sub">GHOST-01 RECOVERY TELEMETRY // ACTIVE SIGNALS <span class="blink">_</span></p>
+
+<div class="stats-bar">
+  <div class="stat"><small>OPERATOR</small><strong>{{ user['username'] }}</strong></div>
+  <div class="stat"><small>SCORE</small><strong id="player-score">{{ score }}</strong></div>
+  <div class="stat"><small>RECOVERED</small><strong>{{ solved_count }} / {{ total_enabled }}</strong></div>
+  <div class="stat"><small>STATUS</small><strong>{{ state.get('status', 'running')|upper }}</strong></div>
+  {% if state.get('end_time') %}
+  <div class="stat"><small>MISSION TIMER</small><strong id="comp-timer" data-end="{{ state['end_time'] }}">--:--:--</strong></div>
+  {% endif %}
+</div>
+
+<progress value="{{ solved_count }}" max="{{ total_enabled if total_enabled > 0 else 1 }}" class="progress-track"></progress>
+
+{% if all_complete %}
+<div class="flagbox">
+  <small>MISSION COMPLETE // GHOST-01 TRAJECTORY LOCKED</small>
+  ALL {{ total_enabled }} SIGNALS RECOVERED. FINAL SCORE: {{ score }} PTS.
+</div>
+{% endif %}
+
+{% for c in challenges %}
+<div class="chal-card {% if c['solved'] %}solved{% elif not c['unlocked'] %}locked{% endif %}">
+  <div class="chal-head">
+    <h3>{{ c['name'] }} <span class="dim">({{ c['category'] }})</span></h3>
+    <div>
+      <span class="badge">{{ c['points'] }} PTS</span>
+      {% if c['solved'] %}
+        <span class="badge badge-ok">RECOVERED</span>
+      {% elif not c['unlocked'] %}
+        <span class="badge badge-warn">LOCKED</span>
+      {% else %}
+        <span class="badge">OPEN</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <pre>{{ c['description'] }}</pre>
+
+  {% if c['unlocked'] %}
+    {% if c['files'] or c['connection_info'] %}
+    <div class="msg">
+      {% for fname in c['files'] %}
+        <a class="btn" href="{{ url_for('download', name=fname) }}">DOWNLOAD {{ fname }}</a>
+      {% endfor %}
+      {% if c['connection_info'] %}
+        <a class="btn" href="{{ c['connection_info'] }}">OPEN HANDSHAKE.SYS</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if c['hints'] %}
+    <div class="msg">
+      {% for h in c['hints'] %}
+      <div class="hint-item">
+        <strong>HINT {{ h['sort_order'] }}</strong>
+        {% if h['unlocked'] %}
+          <span id="hint-text-{{ h['id'] }}">{{ h['content'] }}</span>
+        {% else %}
+          <span id="hint-text-{{ h['id'] }}" class="dim">[LOCKED]</span>
+          <button type="button" class="btn-sm js-unlock-hint" data-hint-id="{{ h['id'] }}" data-cost="{{ h['cost'] }}">
+            {% if h['cost'] == 0 %}UNLOCK (FREE){% else %}UNLOCK (-{{ h['cost'] }} PTS){% endif %}
+          </button>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if not c['solved'] %}
+    <div class="row-form">
+      <input id="flag-input-{{ c['id'] }}" class="js-flag-input" data-chal-id="{{ c['id'] }}" autocomplete="off" placeholder="Enter flag (AstroSec{...} or NAV_...)">
+      <button type="button" class="js-submit-flag" data-chal-id="{{ c['id'] }}">TRANSMIT</button>
+    </div>
+    <div id="chal-msg-{{ c['id'] }}" class="msg"></div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endfor %}
+{% endblock %}
