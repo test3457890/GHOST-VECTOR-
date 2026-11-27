@@ -58,7 +58,13 @@ hr { border: 0; border-top: 1px dashed var(--dim); margin: 14px 0; }
 .boot-overlay.boot-fade { opacity: 0; pointer-events: none; }
 .boot-box {
   width: 100%; max-width: 680px; border: 1px solid var(--g); padding: 24px;
-  background: #020a04; box-shadow: 0 0 24px rgba(57, 255, 122, 0.14);
+  background: #020a04; box-shadow: 0 0 28px rgba(57, 255, 122, 0.22);
+  animation: crtPowerOn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes crtPowerOn {
+  0% { opacity: 0; transform: scaleY(0.02) scaleX(0.35); filter: brightness(2.5); }
+  55% { opacity: 1; transform: scaleY(0.04) scaleX(1); filter: brightness(1.6); }
+  100% { opacity: 1; transform: scaleY(1) scaleX(1); filter: brightness(1); }
 }
 .boot-title {
   font-size: 15px; letter-spacing: 2px; border-bottom: 1px dashed var(--dim);

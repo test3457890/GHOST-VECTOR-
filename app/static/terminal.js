@@ -152,18 +152,18 @@ function initBootSequence() {
   const params = new URLSearchParams(window.location.search);
   const forceBoot = params.get("boot") === "1";
   const path = window.location.pathname;
-  const isEntryPage = path === "/" || path === "/board";
+  const isEntryPage = path === "/" || path === "/board" || path === "/login" || path === "/register";
   const alreadySeen = window.sessionStorage && window.sessionStorage.getItem("gv_boot_seen") === "1";
 
   if (!forceBoot && (!isEntryPage || alreadySeen)) return;
 
   const lines = [
     "[00.00] ASTROSEC BIOS v4.11 // INITIALIZING TERMINAL 7...",
-    "[00.42] TELEMETRY INTERFACE .............. ONLINE",
-    "[00.88] HYDROGEN LINE RX (1420.400 MHz) ... LOCKED",
-    "[01.35] ALERT: ANOMALOUS CARRIER ON DEAD DOWNLINK",
-    "[01.82] CALLSIGN: GHOST-01 (DECLARED LOST 11 YRS AGO)",
-    "[02.25] STATUS: SIGNAL ACQUIRED // READY FOR ANALYSIS",
+    "[00.38] TELEMETRY INTERFACE .............. ONLINE",
+    "[00.78] HYDROGEN LINE RX (1420.400 MHz) ... LOCKED",
+    "[01.18] ALERT: ANOMALOUS CARRIER ON DEAD DOWNLINK",
+    "[01.58] CALLSIGN: GHOST-01 (DECLARED LOST 11 YRS AGO)",
+    "[01.98] DECRYPTING STREAM [##########] 100% // READY",
   ];
 
   let closed = false;
