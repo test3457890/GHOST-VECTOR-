@@ -140,4 +140,64 @@ document.addEventListener("DOMContentLoaded", () => {
   if (document.getElementById("comp-timer")) {
     setInterval(updateCountdown, 1000);
   }
+  initBootSequence();
 });
+
+function initBootSequence() {
+  const overlay = document.getElementById("boot-overlay");
+  const logEl = document.getElementById("boot-log");
+  const skipBtn = document.getElementById("boot-skip");
+  if (!overlay || !logEl) return;
+
+  const params = new URLSearchParams(window.location.search);
+  const forceBoot = params.get("boot") === "1";
+  const path = window.location.pathname;
+  const isEntryPage = path === "/" || path === "/board";
+  const alreadySeen = window.sessionStorage && window.sessionStorage.getItem("gv_boot_seen") === "1";
+
+  if (!forceBoot && (!isEntryPage || alreadySeen)) return;
+
+  const lines = [
+    "[00.00] ASTROSEC BIOS v4.11 // INITIALIZING TERMINAL 7...",
+    "[00.42] TELEMETRY INTERFACE .............. ONLINE",
+    "[00.88] HYDROGEN LINE RX (1420.400 MHz) ... LOCKED",
+    "[01.35] ALERT: ANOMALOUS CARRIER ON DEAD DOWNLINK",
+    "[01.82] CALLSIGN: GHOST-01 (DECLARED LOST 11 YRS AGO)",
+    "[02.25] STATUS: SIGNAL ACQUIRED // READY FOR ANALYSIS",
+  ];
+
+  let closed = false;
+  let timerIds = [];
+
+  function closeBoot() {
+    if (closed) return;
+    closed = true;
+    timerIds.forEach((id) => clearTimeout(id));
+    if (window.sessionStorage) window.sessionStorage.setItem("gv_boot_seen", "1");
+    overlay.classList.add("boot-fade");
+    setTimeout(() => { overlay.hidden = true; }, 460);
+    if (forceBoot && window.history && window.history.replaceState) {
+      window.history.replaceState({}, "", path);
+    }
+  }
+
+  overlay.hidden = false;
+  logEl.textContent = "";
+
+  lines.forEach((line, idx) => {
+    const id = setTimeout(() => {
+      if (closed) return;
+      logEl.textContent += (idx > 0 ? "\n" : "") + line;
+    }, idx * 420);
+    timerIds.push(id);
+  });
+
+  timerIds.push(setTimeout(closeBoot, lines.length * 420 + 1100));
+
+  if (skipBtn) skipBtn.addEventListener("click", closeBoot);
+  document.addEventListener("keydown", (e) => {
+    if (!closed && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) {
+      closeBoot();
+    }
+  });
+}

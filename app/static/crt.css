@@ -48,6 +48,26 @@ hr { border: 0; border-top: 1px dashed var(--dim); margin: 14px 0; }
 .toolkit-box summary { cursor: pointer; font-weight: bold; letter-spacing: 1px; color: var(--g); }
 .toolkit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin-top: 12px; font-size: 14px; }
 @media (max-width: 680px) { .toolkit-grid { grid-template-columns: 1fr; } }
+
+.boot-overlay {
+  position: fixed; inset: 0; z-index: 9999; background: #010602;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  opacity: 1; transition: opacity 0.45s ease-out;
+}
+.boot-overlay[hidden] { display: none; }
+.boot-overlay.boot-fade { opacity: 0; pointer-events: none; }
+.boot-box {
+  width: 100%; max-width: 680px; border: 1px solid var(--g); padding: 24px;
+  background: #020a04; box-shadow: 0 0 24px rgba(57, 255, 122, 0.14);
+}
+.boot-title {
+  font-size: 15px; letter-spacing: 2px; border-bottom: 1px dashed var(--dim);
+  padding-bottom: 8px; margin-bottom: 14px; color: var(--g);
+}
+.boot-log { min-height: 170px; font-size: 14px; line-height: 1.6; color: var(--g); }
+.boot-actions { margin-top: 16px; display: flex; justify-content: flex-end; }
+.wrap { animation: crtFadeIn 0.35s ease-out; }
+@keyframes crtFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 .chal-card { border: 1px solid var(--dim); padding: 16px; margin: 14px 0; background: rgba(57,255,122,.02); }
 .chal-card.solved { border-color: var(--g); background: rgba(57,255,122,.06); }
 .chal-card.locked { border-color: #124724; opacity: 0.72; }

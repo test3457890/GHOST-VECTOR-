@@ -4,6 +4,15 @@
 <title>{% block title %}GHOST VECTOR{% endblock %} | AstroSec Recovery Terminal</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='crt.css') }}"></head>
 <body data-csrf="{{ csrf_token }}"><div class="wrap">
+<div id="boot-overlay" class="boot-overlay" hidden>
+  <div class="boot-box">
+    <div class="boot-title">ASTROSEC DEEP SPACE RECOVERY // TERMINAL 7</div>
+    <pre id="boot-log" class="boot-log"></pre>
+    <div class="boot-actions">
+      <button id="boot-skip" type="button">ENTER MISSION CONTROL [ESC]</button>
+    </div>
+  </div>
+</div>
 <div class="nav">
   <span>ASTROSEC DEEP SPACE RECOVERY // TERMINAL 7</span>
   <span class="nav-links">
@@ -12,6 +21,7 @@
     // <a href="{{ url_for('board') }}">MISSION BOARD</a>
     // <a href="{{ url_for('leaderboard') }}">LEADERBOARD</a>
     // <a href="{{ url_for('briefing') }}">BRIEFING</a>
+    // <a href="?boot=1" id="replay-boot">REPLAY INTRO</a>
     {% if nav_user %}
       // <a href="{{ url_for('profile') }}">{{ nav_user['username'] }}</a>
       {% if nav_user['role'] == 'admin' %} // <a href="{{ url_for('admin_dashboard') }}">ADMIN</a>{% endif %}
