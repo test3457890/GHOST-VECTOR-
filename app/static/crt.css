@@ -71,7 +71,7 @@ hr { border: 0; border-top: 1px dashed var(--dim); margin: 14px 0; }
   padding-bottom: 8px; margin-bottom: 14px; color: var(--g);
 }
 .boot-log { min-height: 170px; font-size: 14px; line-height: 1.6; color: var(--g); }
-.boot-actions { margin-top: 16px; display: flex; justify-content: flex-end; }
+.boot-actions { margin-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .wrap { animation: crtFadeIn 0.35s ease-out; }
 @keyframes crtFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 .chal-card { border: 1px solid var(--dim); padding: 16px; margin: 14px 0; background: rgba(57,255,122,.02); }

@@ -143,10 +143,97 @@ document.addEventListener("DOMContentLoaded", () => {
   initBootSequence();
 });
 
+const gvAudio = (() => {
+  let ctx = null;
+  let muted = false;
+  try {
+    muted = window.localStorage && window.localStorage.getItem("gv_muted") === "1";
+  } catch (_e) {}
+
+  function ensureCtx() {
+    if (muted) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!ctx) ctx = new AC();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
+  }
+
+  function tone(freq, dur, type = "square", vol = 0.03, delay = 0) {
+    const c = ensureCtx();
+    if (!c) return;
+    const t = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  }
+
+  function noise(dur, vol = 0.02, delay = 0) {
+    const c = ensureCtx();
+    if (!c) return;
+    const len = Math.max(1, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const gain = c.createGain();
+    const t = c.currentTime + delay;
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(gain);
+    gain.connect(c.destination);
+    src.start(t);
+  }
+
+  function dialupBurst() {
+    // Retro modem / telemetry carrier chirps + static burst
+    const freqs = [1200, 2400, 1650, 2100, 1200, 2400, 980, 1850];
+    freqs.forEach((f, i) => tone(f, 0.055, "sawtooth", 0.022, i * 0.055));
+    noise(0.32, 0.018, 0.12);
+  }
+
+  function powerOn() {
+    tone(140, 0.18, "sawtooth", 0.025, 0);
+    tone(880, 0.08, "square", 0.025, 0.16);
+  }
+
+  function lineBeep(idx) {
+    if (idx === 3 || idx === 5) {
+      dialupBurst();
+    } else {
+      tone(660 + idx * 90, 0.045, "square", 0.02, 0);
+    }
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    try {
+      if (window.localStorage) window.localStorage.setItem("gv_muted", muted ? "1" : "0");
+    } catch (_e) {}
+    if (!muted) tone(880, 0.06, "square", 0.025, 0);
+    return muted;
+  }
+
+  function isMuted() {
+    return muted;
+  }
+
+  return { ensureCtx, powerOn, lineBeep, dialupBurst, toggleMute, isMuted };
+})();
+
 function initBootSequence() {
   const overlay = document.getElementById("boot-overlay");
   const logEl = document.getElementById("boot-log");
   const skipBtn = document.getElementById("boot-skip");
+  const soundBtn = document.getElementById("boot-sound");
   if (!overlay || !logEl) return;
 
   const params = new URLSearchParams(window.location.search);
@@ -169,6 +256,19 @@ function initBootSequence() {
   let closed = false;
   let timerIds = [];
 
+  if (soundBtn) {
+    soundBtn.textContent = gvAudio.isMuted() ? "AUDIO: OFF" : "AUDIO: ON";
+    soundBtn.addEventListener("click", () => {
+      const m = gvAudio.toggleMute();
+      soundBtn.textContent = m ? "AUDIO: OFF" : "AUDIO: ON";
+    });
+  }
+
+  function unlockAudio() {
+    gvAudio.ensureCtx();
+  }
+  overlay.addEventListener("pointerdown", unlockAudio, { once: true });
+
   function closeBoot() {
     if (closed) return;
     closed = true;
@@ -183,11 +283,13 @@ function initBootSequence() {
 
   overlay.hidden = false;
   logEl.textContent = "";
+  gvAudio.powerOn();
 
   lines.forEach((line, idx) => {
     const id = setTimeout(() => {
       if (closed) return;
       logEl.textContent += (idx > 0 ? "\n" : "") + line;
+      gvAudio.lineBeep(idx);
     }, idx * 650);
     timerIds.push(id);
   });
