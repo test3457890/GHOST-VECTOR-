@@ -16,6 +16,16 @@
 
 <progress value="{{ solved_count }}" max="{{ total_enabled if total_enabled > 0 else 1 }}" class="progress-track"></progress>
 
+<details class="box toolkit-box">
+  <summary>FIELD TOOLKIT // RECOMMENDED PROGRAMS (NO SPOILERS)</summary>
+  <div class="toolkit-grid">
+    <div><strong>CSV &amp; Telemetry Data:</strong> Microsoft Excel, LibreOffice Calc, Google Sheets, or Python (<code>csv</code> / <code>pandas</code>)</div>
+    <div><strong>ASCII, Binary &amp; Morse:</strong> <a href="https://gchq.github.io/CyberChef/" target="_blank" rel="noopener noreferrer">CyberChef</a>, Python, or an ASCII / Morse Code chart</div>
+    <div><strong>Image Inspection (.png):</strong> GIMP, Paint.NET, Photopea, or Python (<code>Pillow</code>) for levels/brightness &amp; RGB values</div>
+    <div><strong>Primes &amp; Math:</strong> Python, a calculator, or any prime number / modulo calculator</div>
+  </div>
+</details>
+
 {% if all_complete %}
 <div class="flagbox">
   <small>MISSION COMPLETE // GHOST-01 TRAJECTORY LOCKED</small>
