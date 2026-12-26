@@ -39,11 +39,11 @@
 
 - Branch: `feat/exercise-manifest-and-aar`
 - Baseline `main` SHA: `54a1c7f3959c66d31c7390f891a0a45076c7df24`
-- Feature commit SHA: recorded in the follow-up commit containing the Draft PR URL.
+- Feature commit SHA: `f3739d72b5ca8b87705dadbefed36a4bb2646391`
 
 ## Pull request link
 
-- Pending creation immediately after push.
+- Draft PR #6: https://github.com/test3457890/GHOST-VECTOR-/pull/6
 
 ## Tests performed and actual results
 
