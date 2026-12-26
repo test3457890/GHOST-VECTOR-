@@ -8,13 +8,14 @@
 
 ## Admin Capabilities
 
-- **Competition Control:** Set status (`RUNNING`, `PAUSED`, `ENDED`, `NOT_STARTED`), scoring mode (`INDIVIDUAL` / `TEAM`), and optional UTC end timer (`YYYY-MM-DDTHH:MM:SSZ`).
-- **Admin Practice / Test Mode:** Toggle **ENABLE TEST MODE** in `/admin` to solve challenges and unlock hints on `/board` without affecting the public leaderboard. Use **RESET MY TEST SOLVES** when finished.
+- **Competition Control:** Set status (`RUNNING`, `PAUSED`, `ENDED`, `NOT_STARTED`), scoring mode (`INDIVIDUAL` / `TEAM`), optional UTC end timer (`YYYY-MM-DDTHH:MM:SSZ`), session label (`SESSION-01`), and registration lifecycle (`OPEN` / `CLOSED`).
+- **Admin Practice / Test Mode:** Toggle **ENABLE TEST MODE** in `/admin` to solve challenges and unlock hints on `/board` without affecting the public leaderboard or after-action summary. Use **RESET MY TEST SOLVES** when finished.
 - **Challenge Management:** Edit existing challenges (name, category, description, points, prerequisites, flag, enabled/disabled), create new custom challenges, and add or delete hints.
 - **Contestant & Squadron Management:** Enable/disable contestant accounts, adjust scores (`+50` or custom), or delete accounts.
 - **Monitoring & Suspicious Activity:** Review the live submission feed and automatically flagged suspicious events (rapid wrong attempts, locked-challenge attempts, multi-account solves from a shared IP).
+- **Exercise Manifest & After-Action Summary:** Download the spoiler-free exercise manifest (`/admin/manifest?download=1`) or the instructor-only after-action summary measuring evidence handling and teamwork (`/admin/after-action?format=json` or `?format=md`). See `docs/EXERCISE_LIFECYCLE_AND_REPLAY.md` for the reset/replay checklist.
 - **Export, Backup & Restore:** Export results as JSON (`/admin/export?format=json`) or CSV (`/admin/export?format=csv`), download a hot SQLite backup (`/admin/backup`), or restore from a `.db` backup (`/admin/restore`).
-- **Reset Competition:** Type `RESET` in the Reset box to wipe all solves, hint unlocks, and submissions (optionally wiping contestant accounts and squadrons).
+- **Reset Competition:** Type `RESET` in the Reset box to wipe all solves, hint unlocks, and submissions (optionally wiping contestant accounts and squadrons). Resets increment `reset_count` and record `last_reset_at`.
 
 ## Using with CTFd
 

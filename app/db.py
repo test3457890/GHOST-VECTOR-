@@ -310,6 +310,26 @@ def builtin_challenges(env, hashes):
     ]
 
 
+def ensure_lifecycle_defaults(conn, env=None):
+    """Ensure session lifecycle keys exist in competition_state (idempotent for restored DBs)."""
+    env = env or {}
+    defaults = {
+        "status": env.get("COMPETITION_STATUS", "running"),
+        "title": "GHOST VECTOR",
+        "mode": env.get("COMPETITION_MODE", "individual"),
+        "end_time": env.get("COMPETITION_END_TIME", ""),
+        "session_label": env.get("SESSION_LABEL", "SESSION-01"),
+        "registration_open": "0" if env.get("REGISTRATION_OPEN", "1") == "0" else "1",
+        "reset_count": "0",
+        "last_reset_at": "",
+    }
+    for k, v in defaults.items():
+        conn.execute(
+            "INSERT OR IGNORE INTO competition_state (key, value) VALUES (?, ?)",
+            (k, v),
+        )
+
+
 def init_db(data_dir, env, hashes, log=None):
     """Initialize SQLite schema, default competition state, admin user, and 8 challenges."""
     os.makedirs(data_dir, exist_ok=True)
@@ -318,17 +338,7 @@ def init_db(data_dir, env, hashes, log=None):
         conn.executescript(SCHEMA)
         conn.execute("BEGIN IMMEDIATE")
 
-        defaults = {
-            "status": env.get("COMPETITION_STATUS", "running"),
-            "title": "GHOST VECTOR",
-            "mode": env.get("COMPETITION_MODE", "individual"),
-            "end_time": env.get("COMPETITION_END_TIME", ""),
-        }
-        for k, v in defaults.items():
-            conn.execute(
-                "INSERT OR IGNORE INTO competition_state (key, value) VALUES (?, ?)",
-                (k, v),
-            )
+        ensure_lifecycle_defaults(conn, env)
 
         admin_user = env.get("ADMIN_USER", "admin").strip() or "admin"
         admin_pass = env.get("ADMIN_PASS", "").strip()
