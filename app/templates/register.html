@@ -4,6 +4,9 @@
 <h1>OPERATOR REGISTRATION</h1>
 <p class="sub">ASTROSEC MISSION CONTROL // NEW CALLSIGN <span class="blink">_</span></p>
 {% if error %}<div class="box bad-box">&gt; {{ error }}</div>{% endif %}
+{% if registration_closed %}
+<div class="box bad-box">&gt; Registration is currently closed for this exercise session. Existing operators may still log in.</div>
+{% endif %}
 <form class="box" method="post" action="{{ url_for('register') }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <label for="username">CALLSIGN (3-32 chars: letters, numbers, _ or -)</label>

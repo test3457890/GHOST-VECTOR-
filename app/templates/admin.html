@@ -22,6 +22,14 @@
     </select>
     <label for="end_time">END TIME (ISO UTC, e.g. 2026-12-01T18:00:00Z, optional)</label>
     <input id="end_time" name="end_time" value="{{ state.get('end_time', '') }}">
+    <label for="session_label">SESSION LABEL</label>
+    <input id="session_label" name="session_label" maxlength="48" value="{{ state.get('session_label', 'SESSION-01') }}">
+    <label for="registration_open">REGISTRATION LIFECYCLE</label>
+    <select id="registration_open" name="registration_open">
+      <option value="1" {% if state.get('registration_open', '1') != '0' %}selected{% endif %}>OPEN</option>
+      <option value="0" {% if state.get('registration_open', '1') == '0' %}selected{% endif %}>CLOSED</option>
+    </select>
+    <p class="dim">Resets completed: {{ state.get('reset_count', '0') }}{% if state.get('last_reset_at') %} (last: {{ state.get('last_reset_at') }}){% endif %}</p>
     <button type="submit">SAVE SETTINGS</button>
   </form>
 
@@ -45,6 +53,11 @@
     <a class="btn" href="{{ url_for('admin_export', format='json') }}">EXPORT JSON</a>
     <a class="btn" href="{{ url_for('admin_export', format='csv') }}">EXPORT CSV</a>
     <a class="btn" href="{{ url_for('admin_backup') }}">DOWNLOAD DB BACKUP</a>
+    <hr>
+    <h3>MANIFEST &amp; INSTRUCTOR AAR</h3>
+    <a class="btn" href="{{ url_for('admin_manifest', download='1') }}">EXERCISE MANIFEST (JSON)</a>
+    <a class="btn" href="{{ url_for('admin_after_action', format='json') }}">AFTER-ACTION (JSON)</a>
+    <a class="btn" href="{{ url_for('admin_after_action', format='md') }}">AFTER-ACTION (MD)</a>
   </div>
 </div>
 
