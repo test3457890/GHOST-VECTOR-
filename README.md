@@ -1,5 +1,7 @@
 # GHOST VECTOR CTF
 
+[Update history and changelog](CHANGELOG.md)
+
 [![CI](https://github.com/test3457890/GHOST-VECTOR-/actions/workflows/ci.yml/badge.svg)](https://github.com/test3457890/GHOST-VECTOR-/actions/workflows/ci.yml)
 
 > **Prototype / proof-of-concept demo by Stuff Studios.** Built for AstroSec training events and classrooms. This isn't a hardened production service.
