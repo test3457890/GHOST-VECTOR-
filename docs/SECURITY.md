@@ -46,6 +46,12 @@
 - **Hardening check:** confirms the running container is read-only, has dropped all capabilities, isn't running as root, and sends the security headers.
 - **Unit tests:** cover the CSP, headers, rate limits, size caps, input validation, cookie flags and path traversal.
 
+## Open advisory: Pillow 13.0.0
+
+Checked 2026-12-28. Pillow 13.0.0 is affected by [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9): `ImageMath` integer division can crash the process on a crafted image. 13.0.0 is the newest release and no fixed version exists. Older versions are not an option because they carry many advisories that 13.0.0 fixes.
+
+This project does not use `ImageMath`. The dependency audit still reports the finding and fails on purpose; it is not on any ignore list. When a fixed Pillow is released, update the pin in `app/requirements.txt` and rerun the audit.
+
 ## Running it safely
 
 - Put the terminal behind HTTPS (for example Caddy or nginx) when it's reachable beyond a local network. Then set `COOKIE_SECURE=1` and `TRUST_PROXY=1`.
