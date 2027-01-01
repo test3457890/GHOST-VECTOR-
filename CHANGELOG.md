@@ -5,6 +5,7 @@
 - **Exercise Manifest & Isolated Fixtures (`app/exercise.py`):** Added spoiler-free JSON manifest (`/admin/manifest`, optional `?download=1`) covering public artifact SHA-256 digests, session lifecycle, 4-dimension defensive scoring rubric, and `HANDSHAKE.SYS` judge-step retention without exposing `flag_hash` or `.hashes.json`. Added `generate_isolated_fixtures()` for synthetic lab sets.
 - **Session & Registration Lifecycle (`app/db.py`, `app/app.py`, `app/templates/`):** Added idempotent `ensure_lifecycle_defaults()` (`session_label`, `registration_open`, `reset_count`, `last_reset_at`), closed-registration `403` enforcement in `/register`, and reset tracking in `/admin/reset` and `/admin/restore`.
 - **Instructor After-Action Summary:** Added admin-only `/admin/after-action` (`?format=json` and `?format=md` download) measuring evidence-handling precision and squadron teamwork while excluding admin test solves (`is_test = 1`).
+- **Report safety:** Callsigns and squadron names are written as plain text in the after-action Markdown, so a name cannot add table rows, links or HTML.
 - **Docs & Tests:** Added `tests/test_exercise_lifecycle.py`, `docs/EXERCISE_LIFECYCLE_AND_REPLAY.md`, `docs/AI_HANDOFF.md`, and updated `ADMIN-GUIDE.md` (`README.md` left untouched to avoid conflicting with open PR #4).
 
 ## 2.2.0 (2026-11-27)

@@ -200,3 +200,19 @@ def test_manifest_lifecycle_role_isolation_and_aar(lifecycle_app):
     after_aar = admin.get("/admin/after-action").get_json()
     assert after_aar["participants"][0]["solved_count"] == 0
     assert after_aar["squadrons"][0]["solved_count"] == 0
+
+
+def test_after_action_report_keeps_contestant_names_in_one_cell():
+    name = "A | 9 | 9 |\n| [x](http://example.test) <img src=x> `b`"
+    row = {"team": name, "username": "pilot_1", "member_count": 1, "active_contributors": 1, "solved_count": 0,
+           "net_score": 0, "hint_cost_spent": 0, "precision_ratio": 0.0, "suspicious_submissions": 0,
+           "evidence_rating": "developing", "judge_briefing_ready": False}
+    summary = {"session_label": "S", "prototype_notice": "n", "generated_at": "t", "status": "running",
+               "mode": "team", "registration_open": True, "reset_count": 0, "judge_final_step_retained": True,
+               "squadrons": [row], "participants": [row], "debrief_checklist": []}
+    rows = [line for line in exercise.format_after_action_markdown(summary).splitlines() if line.startswith("| A")]
+    assert len(rows) == 1
+    assert len(re.findall(r"(?<!\\)\|", rows[0])) == 11
+    assert "[x](" not in rows[0] and "<img" not in rows[0].replace("\\<", "")
+    participant = [line for line in exercise.format_after_action_markdown(summary).splitlines() if "pilot" in line]
+    assert len(participant) == 1 and len(re.findall(r"(?<!\\)\|", participant[0])) == 10

@@ -13,6 +13,7 @@ Protections:
 import hashlib
 import os
 import random
+import re
 from collections import defaultdict
 
 import db
@@ -349,6 +350,12 @@ def build_after_action_summary(conn, state):
     }
 
 
+def _cell(text):
+    """Keep a name that a contestant chose inside its table cell, as plain text."""
+    flat = " ".join(str(text).split())
+    return re.sub(r"([\\`*_{}\[\]<>|!#])", r"\\\1", flat)
+
+
 def format_after_action_markdown(summary):
     """Render an instructor-only Markdown after-action report (ASCII punctuation only)."""
     lines = [
@@ -373,7 +380,7 @@ def format_after_action_markdown(summary):
         ])
         for sq in summary["squadrons"]:
             lines.append(
-                f"| {sq['team']} | {sq['member_count']} | {sq['active_contributors']} | "
+                f"| {_cell(sq['team'])} | {sq['member_count']} | {sq['active_contributors']} | "
                 f"{sq['solved_count']} | {sq['net_score']} | {sq['hint_cost_spent']} | "
                 f"{sq['precision_ratio']:.2f} | {sq['suspicious_submissions']} | "
                 f"`{sq['evidence_rating']}` | `{sq['judge_briefing_ready']}` |"
@@ -391,7 +398,7 @@ def format_after_action_markdown(summary):
         ])
         for p in summary["participants"]:
             lines.append(
-                f"| {p['username']} | {p['team'] or '-'} | {p['solved_count']} | "
+                f"| {_cell(p['username'])} | {_cell(p['team']) or '-'} | {p['solved_count']} | "
                 f"{p['net_score']} | {p['hint_cost_spent']} | {p['precision_ratio']:.2f} | "
                 f"{p['suspicious_submissions']} | `{p['evidence_rating']}` | `{p['judge_briefing_ready']}` |"
             )
