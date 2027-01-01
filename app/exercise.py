@@ -276,6 +276,7 @@ def build_after_action_summary(conn, state):
             "evidence_rating": _rate_evidence_handling(precision, suspicious_subs, len(solved_cids)),
         })
 
+    adjustment_by_user = {u["id"]: int(u["score_adjustment"] or 0) for u in users}
     team_members = defaultdict(list)
     for u in users:
         if u["team_id"] is not None:
@@ -316,7 +317,7 @@ def build_after_action_summary(conn, state):
             "solved_count": len(seen_cids),
             "points_earned": earned,
             "hint_cost_spent": spent,
-            "net_score": earned - spent,
+            "net_score": earned - spent + sum(adjustment_by_user[mid] for mid in member_ids),
             "phase1_complete": p1_done,
             "phase2_unlocked": bool(phase1_ids & set(seen_cids.keys())),
             "judge_briefing_ready": p1_done and p2_done,

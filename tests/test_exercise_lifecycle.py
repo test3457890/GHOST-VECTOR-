@@ -178,6 +178,19 @@ def test_manifest_lifecycle_role_isolation_and_aar(lifecycle_app):
     assert aar["squadrons"][0]["active_contributors"] == 1
     assert aar["squadrons"][0]["solved_count"] == 1
 
+    # A manual correction counts for the contestant and for the squadron.
+    before = [aar[key][0]["net_score"] for key in ("participants", "squadrons")]
+    console = admin.get("/admin").get_data(as_text=True)
+    assert "AlphaOne" in console
+    conn = gv_app.db.get_conn(gv_app.DATA_DIR)
+    uid = conn.execute("SELECT id FROM users WHERE username = 'AlphaOne'").fetchone()["id"]
+    conn.close()
+    assert admin.post("/admin/user/update", data={
+        "csrf_token": _csrf(admin, "/admin"), "user_id": uid, "action": "adjust_score", "delta": "-15",
+    }).status_code == 302
+    corrected = admin.get("/admin/after-action?format=json").get_json()
+    assert [corrected[key][0]["net_score"] for key in ("participants", "squadrons")] == [n - 15 for n in before]
+
     md_resp = admin.get("/admin/after-action?format=md")
     assert md_resp.status_code == 200
     assert "attachment" in md_resp.headers.get("Content-Disposition", "")
