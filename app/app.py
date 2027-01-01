@@ -29,6 +29,7 @@ from flask import (Flask, abort, g, jsonify, redirect, render_template,
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
+import exercise
 
 DATA_DIR = os.environ.get("OUTPUT_DIR", "/app/data")
 PHASE2_GATE = os.environ.get("PHASE2_GATE", "open").lower()  # open | gated
@@ -476,10 +477,19 @@ def briefing():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    conn = get_db()
+    state = get_comp_state(conn)
+    reg_closed = state.get("registration_open", "1") == "0"
     if request.method == "GET":
-        return render_template("register.html")
+        return render_template("register.html", registration_closed=reg_closed)
     check_rate("register", limit=max(10, RATE_LIMIT))
     verify_csrf()
+    if reg_closed:
+        return render_template(
+            "register.html",
+            registration_closed=True,
+            error="Registration is closed for the current exercise session.",
+        ), 403
     username = (request.form.get("username") or "").strip()
     email = (request.form.get("email") or "").strip()[:120]
     password = request.form.get("password") or ""
@@ -493,7 +503,6 @@ def register():
         return render_template("register.html", error="Password must be 8-128 characters."), 400
 
     pw_hash = generate_password_hash(password, method="pbkdf2:sha256:150000")
-    conn = get_db()
     try:
         conn.execute("BEGIN IMMEDIATE")
         if conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone():
@@ -883,6 +892,20 @@ def admin_competition():
     status = request.form.get("status", "running")
     mode = request.form.get("mode", "individual")
     end_time = (request.form.get("end_time") or "").strip()[:40]
+    current_state = get_comp_state(conn)
+    raw_label = request.form.get("session_label")
+    if raw_label is None:
+        session_label = current_state.get("session_label", "SESSION-01")
+    else:
+        cleaned_label = re.sub(r"[^A-Za-z0-9 _.-]", "", raw_label.strip())[:48]
+        session_label = cleaned_label or "SESSION-01"
+    raw_reg = request.form.get("registration_open")
+    if raw_reg is None:
+        registration_open = current_state.get("registration_open", "1")
+    elif raw_reg in ("0", "1"):
+        registration_open = raw_reg
+    else:
+        abort(400)
     if status not in ("running", "paused", "ended", "not_started"):
         abort(400)
     if mode not in ("individual", "team"):
@@ -890,7 +913,14 @@ def admin_competition():
     conn.execute("INSERT OR REPLACE INTO competition_state (key, value) VALUES ('status', ?)", (status,))
     conn.execute("INSERT OR REPLACE INTO competition_state (key, value) VALUES ('mode', ?)", (mode,))
     conn.execute("INSERT OR REPLACE INTO competition_state (key, value) VALUES ('end_time', ?)", (end_time,))
-    log_audit(conn, u["username"], "update_competition", details=f"status={status}, mode={mode}")
+    conn.execute("INSERT OR REPLACE INTO competition_state (key, value) VALUES ('session_label', ?)", (session_label,))
+    conn.execute("INSERT OR REPLACE INTO competition_state (key, value) VALUES ('registration_open', ?)", (registration_open,))
+    log_audit(
+        conn,
+        u["username"],
+        "update_competition",
+        details=f"status={status}, mode={mode}, session={session_label}, reg_open={registration_open}",
+    )
     return redirect(url_for("admin_dashboard"))
 
 
@@ -1027,9 +1057,60 @@ def admin_reset():
     if request.form.get("wipe_users") == "1":
         conn.execute("DELETE FROM users WHERE role != 'admin'")
         conn.execute("DELETE FROM teams")
-    log_audit(conn, actor["username"], "reset_competition", details=f"wipe_users={request.form.get('wipe_users', '0')}")
+    row = conn.execute("SELECT value FROM competition_state WHERE key = 'reset_count'").fetchone()
+    new_count = int(row["value"]) + 1 if row and str(row["value"]).isdigit() else 1
+    stamp = db.now_iso()
+    conn.execute("INSERT OR REPLACE INTO competition_state (key, value) VALUES ('reset_count', ?)", (str(new_count),))
+    conn.execute("INSERT OR REPLACE INTO competition_state (key, value) VALUES ('last_reset_at', ?)", (stamp,))
+    sess_row = conn.execute("SELECT value FROM competition_state WHERE key = 'session_label'").fetchone()
+    session_label = sess_row["value"] if sess_row else "SESSION-01"
+    log_audit(
+        conn,
+        actor["username"],
+        "reset_competition",
+        details=f"wipe_users={request.form.get('wipe_users', '0')}, session={session_label}, reset_count={new_count}",
+    )
     conn.execute("COMMIT")
     return redirect(url_for("admin_dashboard"))
+
+
+@app.get("/admin/manifest")
+@admin_required
+def admin_manifest():
+    conn = get_db()
+    state = get_comp_state(conn)
+    chals = conn.execute("SELECT * FROM challenges ORDER BY sort_order ASC, id ASC").fetchall()
+    hint_counts = {
+        r["challenge_id"]: r["cnt"]
+        for r in conn.execute("SELECT challenge_id, COUNT(*) AS cnt FROM hints GROUP BY challenge_id").fetchall()
+    }
+    manifest = exercise.build_exercise_manifest(DATA_DIR, state, chals, hint_counts=hint_counts)
+    if request.args.get("download") == "1":
+        return send_file(
+            io.BytesIO((json.dumps(manifest, indent=2) + "\n").encode("utf-8")),
+            mimetype="application/json",
+            as_attachment=True,
+            download_name="exercise-manifest.json",
+        )
+    return jsonify(manifest)
+
+
+@app.get("/admin/after-action")
+@admin_required
+def admin_after_action():
+    fmt = request.args.get("format", "json").lower()
+    conn = get_db()
+    state = get_comp_state(conn)
+    summary = exercise.build_after_action_summary(conn, state)
+    if fmt == "md":
+        safe_label = re.sub(r"[^A-Za-z0-9_-]", "-", summary["session_label"]).strip("-") or "session"
+        return send_file(
+            io.BytesIO(exercise.format_after_action_markdown(summary).encode("utf-8")),
+            mimetype="text/markdown; charset=utf-8",
+            as_attachment=True,
+            download_name=f"after-action-{safe_label}.md",
+        )
+    return jsonify(summary)
 
 
 @app.get("/admin/export")
@@ -1106,6 +1187,7 @@ def admin_restore():
         conn = get_db()
         src.backup(conn)
         src.close()
+        db.ensure_lifecycle_defaults(conn)
         log_audit(conn, current_user()["username"], "restore_backup")
     finally:
         if os.path.exists(tmp.name):
