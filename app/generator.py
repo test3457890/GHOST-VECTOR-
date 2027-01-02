@@ -39,9 +39,11 @@ import json
 import math
 import os
 import random
+import struct
+import zlib
 from datetime import datetime, timedelta
 
-from PIL import Image, ImageDraw, ImageFont
+from star_font import GLYPHS
 
 OUTPUT_DIR = os.environ.get("OUTPUT_DIR", "/app/data")
 SEED = int(os.environ.get("SEED", "1420"))
@@ -223,24 +225,55 @@ def generate_vector(rng):
     return path
 
 
+def write_png(path, width, height, pixels):
+    """Write 8-bit RGB pixels as a PNG file."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    row = width * 3
+    raw = b"".join(b"\0" + pixels[y * row:(y + 1) * row] for y in range(height))
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def text_pixels(text, scale=2):
+    """Yield the (x, y) of every pixel in the text, from its top left corner."""
+    left = 0
+    for char in text:
+        if char not in GLYPHS:
+            raise ValueError("CODE_V3 can use only printable ASCII characters")
+        width, rows = GLYPHS[char]
+        for y, bits in enumerate(rows.split()):
+            for x in range(width):
+                if int(bits, 16) >> (width - 1 - x) & 1:
+                    for dy in range(scale):
+                        for dx in range(scale):
+                            yield left + x * scale + dx, y * scale + dy
+        left += width * scale
+
+
 def generate_starmap(rng):
     W, H = 1600, 900
-    img = Image.new("RGB", (W, H), (0, 0, 0))
-    d = ImageDraw.Draw(img)
-    try:
-        font = ImageFont.load_default(size=56)
-    except TypeError:
-        font = ImageFont.load_default()
+    pixels = bytearray(W * H * 3)
+
+    def put(x, y, color):
+        if 0 <= x < W and 0 <= y < H:
+            pixels[(y * W + x) * 3:(y * W + x) * 3 + 3] = bytes(color)
+
     for _ in range(1400):
         x, y = rng.randint(0, W - 1), rng.randint(0, H - 1)
         b = rng.randint(90, 255)
         r = rng.choice([0, 0, 0, 1])
-        d.ellipse((x - r, y - r, x + r, y + r), fill=(b, b, min(255, b + 20)))
+        # A large star is a small plus sign.
+        for dx, dy in ((0, 0), (-r, 0), (r, 0), (0, -r), (0, r)):
+            put(x + dx, y + dy, (b, b, min(255, b + 20)))
     # Text is drawn on top of the stars so no star-free gap gives it away.
     tx, ty = rng.randint(80, 600), rng.randint(120, 720)
-    d.text((tx, ty), V3, fill=(1, 1, 1), font=font)
+    for x, y in text_pixels(V3):
+        put(tx + x, ty + y, (1, 1, 1))
     path = os.path.join(OUTPUT_DIR, "starmap.png")
-    img.save(path)
+    write_png(path, W, H, bytes(pixels))
     return path
 
 

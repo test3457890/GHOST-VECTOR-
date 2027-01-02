@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Pillow removed from the app:** `starmap.png` is now written with the Python standard library, so the app no longer depends on Pillow. The telemetry files are unchanged for a given seed. The star map keeps its size, hidden text position and near-black color. Single-pixel stars, which Pillow 13 left out, are visible again.
+- `CODE_V3` must use printable ASCII characters. The generator stops with a clear message if it does not.
+
 ## 2.2.0 (2026-11-27)
 
 - **Built-in Mission Control CTF Platform:** Added SQLite-backed contestant registration, login/logout, individual and squadron (team) participation, Mission Board (`/board`) with prerequisite unlocking, hint unlocking with point deductions, live Leaderboard (`/leaderboard`), competition timer, and completion banner.

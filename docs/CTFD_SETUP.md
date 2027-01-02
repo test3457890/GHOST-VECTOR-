@@ -69,7 +69,7 @@ Check that `TERMINAL_URL/health` returns `{"status":"ok"}` from another machine 
 ## Step 4: Build the CTFd pack
 
 ```bash
-pip install pyyaml pillow
+pip install pyyaml
 python3 tools/build_ctfd.py             # standard scoring
 python3 tools/build_ctfd.py --dynamic   # or dynamic scoring (points drop as more teams solve)
 ```
