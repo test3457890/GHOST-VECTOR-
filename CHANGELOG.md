@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Pillow removed from the app:** `starmap.png` is now written with the Python standard library, so the app no longer depends on Pillow. The telemetry files are unchanged for a given seed. The star map keeps its size, hidden text position and near-black color. Single-pixel stars, which Pillow 13 left out, are visible again.
-- `CODE_V3` must use printable ASCII characters and fit the star map. 26 characters always fit, and most codes fit up to about 40. The generator checks this before it writes any file, and stops with a clear message. A long code is placed further left, so that none of it is cut off.
+- `CODE_V3` must use printable ASCII characters, show at least one of them, and fit the star map. 26 characters always fit, and most codes fit up to about 40. The generator checks this before it writes any file, and stops with a clear message. A long code is placed further left, so that none of it is cut off.
 
 ## 2.2.0 (2026-11-27)
 

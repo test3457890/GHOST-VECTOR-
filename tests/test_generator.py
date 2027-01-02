@@ -8,7 +8,7 @@ import zlib
 import pytest
 
 from conftest import TEST_ENV, generate, needs_solver, solve
-from generator import GLYPHS, text_pixels
+from generator import GLYPHS, text_pixels, text_width
 
 FILES = ["ghost_telemetry.csv", "vector_telemetry.csv", "starmap.png"]
 
@@ -104,6 +104,26 @@ def test_too_long_marker_code_stops_before_any_file_is_written(tmp_path):
         generate(tmp_path, CODE_V3=code)
     assert b"too long for the star map" in failed.value.stderr and code.encode() not in failed.value.stderr
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("code", ["", " ", " " * 20])
+def test_invisible_marker_code_stops_before_any_file_is_written(tmp_path, code):
+    assert not list(text_pixels(code))
+    with pytest.raises(subprocess.CalledProcessError) as failed:
+        generate(tmp_path, CODE_V3=code)
+    assert b"nothing would show" in failed.value.stderr and not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("code", ["\t", "\n", "\r\n", "\N{NO-BREAK SPACE}"])
+def test_other_blank_marker_codes_stop_the_generator(tmp_path, code):
+    with pytest.raises(subprocess.CalledProcessError) as failed:
+        generate(tmp_path, CODE_V3=code)
+    assert b"printable ASCII" in failed.value.stderr and not list(tmp_path.iterdir())
+
+
+def test_every_visible_character_can_be_a_marker_code():
+    for code in range(33, 127):
+        assert text_width(chr(code)) > 0 and list(text_pixels(chr(code)))
 
 
 def test_every_letter_has_its_own_shape():

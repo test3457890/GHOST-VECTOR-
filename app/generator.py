@@ -243,6 +243,8 @@ def text_width(text, scale=2):
     """Return the width of the text in pixels. Stop if it cannot be shown whole in the star map."""
     if any(char not in GLYPHS for char in text):
         raise ValueError("CODE_V3 can use only printable ASCII characters")
+    if not text.strip():
+        raise ValueError("CODE_V3 is empty or has only spaces, so nothing would show on the star map")
     width = sum(GLYPHS[char][0] for char in text) * scale
     if width > MAP_WIDTH - 2 * MAP_MARGIN:
         raise ValueError(f"CODE_V3 is too long for the star map: {width} pixels wide, "
