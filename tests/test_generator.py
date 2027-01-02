@@ -8,7 +8,7 @@ import zlib
 import pytest
 
 from conftest import TEST_ENV, generate, needs_solver, solve
-from generator import text_pixels
+from generator import GLYPHS, text_pixels
 
 FILES = ["ghost_telemetry.csv", "vector_telemetry.csv", "starmap.png"]
 
@@ -70,15 +70,40 @@ def read_png(path):
     return width, height, [raw[y * row + 1:(y + 1) * row] for y in range(height)]
 
 
-def test_starmap_hides_text_in_near_black(data_dir):
+def assert_whole_code_is_on_the_map(data_dir, code):
     width, height, rows = read_png(data_dir / "starmap.png")
     assert (width, height) == (1600, 900)
     near_black = {(x, y) for y, row in enumerate(rows) for x in range(width) if row[x * 3:x * 3 + 3] == b"\1\1\1"}
     left, top = min(x for x, _ in near_black), min(y for _, y in near_black)
-    text = set(text_pixels(TEST_ENV["CODE_V3"]))
+    text = set(text_pixels(code))
     text_left, text_top = min(x for x, _ in text), min(y for _, y in text)
     assert {(x - left, y - top) for x, y in near_black} == {(x - text_left, y - text_top) for x, y in text}
     assert not any(1 < value < 90 for row in rows for value in row), "a mid-grey pixel would give the text away"
+
+
+def test_starmap_hides_text_in_near_black(data_dir):
+    assert_whole_code_is_on_the_map(data_dir, TEST_ENV["CODE_V3"])
+
+
+def longest_code():
+    # "|" has ink near its right side, so a cut at the edge cannot go unnoticed.
+    code = "NAV_" + "W" * 20
+    while sum(GLYPHS[char][0] * 2 for char in code + "|") <= 1440:
+        code += "|"
+    return code
+
+
+@pytest.mark.parametrize("seed", ["1", "42", "777", "1420"])
+def test_long_marker_code_is_shown_whole(tmp_path, seed):
+    assert_whole_code_is_on_the_map(generate(tmp_path, SEED=seed, CODE_V3=longest_code()), longest_code())
+
+
+def test_too_long_marker_code_stops_before_any_file_is_written(tmp_path):
+    code = longest_code() + "|"
+    with pytest.raises(subprocess.CalledProcessError) as failed:
+        generate(tmp_path, CODE_V3=code)
+    assert b"too long for the star map" in failed.value.stderr and code.encode() not in failed.value.stderr
+    assert not list(tmp_path.iterdir())
 
 
 def test_every_letter_has_its_own_shape():
@@ -89,7 +114,7 @@ def test_every_letter_has_its_own_shape():
 def test_unreadable_marker_code_stops_the_generator(tmp_path):
     with pytest.raises(subprocess.CalledProcessError) as failed:
         generate(tmp_path, CODE_V3="NAV_\N{SNOWMAN}")
-    assert b"printable ASCII" in failed.value.stderr and not (tmp_path / "starmap.png").exists()
+    assert b"printable ASCII" in failed.value.stderr and not list(tmp_path.iterdir())
 
 
 def test_no_plaintext_flags_in_player_files(data_dir):

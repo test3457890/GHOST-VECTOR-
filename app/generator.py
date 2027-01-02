@@ -56,6 +56,8 @@ V2 = os.environ.get("CODE_V2", "NAV_CHANGEME_VECTOR_2")
 V3 = os.environ.get("CODE_V3", "NAV_CHANGEME_COORD_3")
 V4 = os.environ.get("CODE_V4", "NAV_CHANGEME_PRIME_4")
 
+MAP_WIDTH, MAP_HEIGHT, MAP_MARGIN = 1600, 900, 80  # pixels
+
 MORSE = {
     "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.",
     "G": "--.", "H": "....", "I": "..", "J": ".---", "K": "-.-", "L": ".-..",
@@ -237,12 +239,21 @@ def write_png(path, width, height, pixels):
                 + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
+def text_width(text, scale=2):
+    """Return the width of the text in pixels. Stop if it cannot be shown whole in the star map."""
+    if any(char not in GLYPHS for char in text):
+        raise ValueError("CODE_V3 can use only printable ASCII characters")
+    width = sum(GLYPHS[char][0] for char in text) * scale
+    if width > MAP_WIDTH - 2 * MAP_MARGIN:
+        raise ValueError(f"CODE_V3 is too long for the star map: {width} pixels wide, "
+                         f"and {MAP_WIDTH - 2 * MAP_MARGIN} fit. Use a shorter code")
+    return width
+
+
 def text_pixels(text, scale=2):
     """Yield the (x, y) of every pixel in the text, from its top left corner."""
     left = 0
     for char in text:
-        if char not in GLYPHS:
-            raise ValueError("CODE_V3 can use only printable ASCII characters")
         width, rows = GLYPHS[char]
         for y, bits in enumerate(rows.split()):
             for x in range(width):
@@ -254,7 +265,8 @@ def text_pixels(text, scale=2):
 
 
 def generate_starmap(rng):
-    W, H = 1600, 900
+    W, H = MAP_WIDTH, MAP_HEIGHT
+    width = text_width(V3)
     pixels = bytearray(W * H * 3)
 
     def put(x, y, color):
@@ -269,7 +281,9 @@ def generate_starmap(rng):
         for dx, dy in ((0, 0), (-r, 0), (r, 0), (0, -r), (0, r)):
             put(x + dx, y + dy, (b, b, min(255, b + 20)))
     # Text is drawn on top of the stars so no star-free gap gives it away.
-    tx, ty = rng.randint(80, 600), rng.randint(120, 720)
+    tx, ty = rng.randint(MAP_MARGIN, 600), rng.randint(120, 720)
+    # A long code moves left, so that all of it is on the map.
+    tx = min(tx, W - MAP_MARGIN - width)
     for x, y in text_pixels(V3):
         put(tx + x, ty + y, (1, 1, 1))
     path = os.path.join(OUTPUT_DIR, "starmap.png")
@@ -278,6 +292,7 @@ def generate_starmap(rng):
 
 
 def main():
+    text_width(V3)  # Stop here, before any file is written.
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     # Seeded PRNG on purpose: same SEED must rebuild the same puzzle. Not used for secrets.
     rng = random.Random(SEED)  # nosec B311
