@@ -39,9 +39,11 @@ import json
 import math
 import os
 import random
+import struct
+import zlib
 from datetime import datetime, timedelta
 
-from PIL import Image, ImageDraw, ImageFont
+from star_font import GLYPHS
 
 OUTPUT_DIR = os.environ.get("OUTPUT_DIR", "/app/data")
 SEED = int(os.environ.get("SEED", "1420"))
@@ -53,6 +55,8 @@ V1 = os.environ.get("CODE_V1", "NAV_CHANGEME_SYNC_1")
 V2 = os.environ.get("CODE_V2", "NAV_CHANGEME_VECTOR_2")
 V3 = os.environ.get("CODE_V3", "NAV_CHANGEME_COORD_3")
 V4 = os.environ.get("CODE_V4", "NAV_CHANGEME_PRIME_4")
+
+MAP_WIDTH, MAP_HEIGHT, MAP_MARGIN = 1600, 900, 80  # pixels
 
 MORSE = {
     "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.",
@@ -223,28 +227,74 @@ def generate_vector(rng):
     return path
 
 
+def write_png(path, width, height, pixels):
+    """Write 8-bit RGB pixels as a PNG file."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    row = width * 3
+    raw = b"".join(b"\0" + pixels[y * row:(y + 1) * row] for y in range(height))
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def text_width(text, scale=2):
+    """Return the width of the text in pixels. Stop if it cannot be shown whole in the star map."""
+    if any(char not in GLYPHS for char in text):
+        raise ValueError("CODE_V3 can use only printable ASCII characters")
+    if not text.strip():
+        raise ValueError("CODE_V3 is empty or has only spaces, so nothing would show on the star map")
+    width = sum(GLYPHS[char][0] for char in text) * scale
+    if width > MAP_WIDTH - 2 * MAP_MARGIN:
+        raise ValueError(f"CODE_V3 is too long for the star map: {width} pixels wide, "
+                         f"and {MAP_WIDTH - 2 * MAP_MARGIN} fit. Use a shorter code")
+    return width
+
+
+def text_pixels(text, scale=2):
+    """Yield the (x, y) of every pixel in the text, from its top left corner."""
+    left = 0
+    for char in text:
+        width, rows = GLYPHS[char]
+        for y, bits in enumerate(rows.split()):
+            for x in range(width):
+                if int(bits, 16) >> (width - 1 - x) & 1:
+                    for dy in range(scale):
+                        for dx in range(scale):
+                            yield left + x * scale + dx, y * scale + dy
+        left += width * scale
+
+
 def generate_starmap(rng):
-    W, H = 1600, 900
-    img = Image.new("RGB", (W, H), (0, 0, 0))
-    d = ImageDraw.Draw(img)
-    try:
-        font = ImageFont.load_default(size=56)
-    except TypeError:
-        font = ImageFont.load_default()
+    W, H = MAP_WIDTH, MAP_HEIGHT
+    width = text_width(V3)
+    pixels = bytearray(W * H * 3)
+
+    def put(x, y, color):
+        if 0 <= x < W and 0 <= y < H:
+            pixels[(y * W + x) * 3:(y * W + x) * 3 + 3] = bytes(color)
+
     for _ in range(1400):
         x, y = rng.randint(0, W - 1), rng.randint(0, H - 1)
         b = rng.randint(90, 255)
         r = rng.choice([0, 0, 0, 1])
-        d.ellipse((x - r, y - r, x + r, y + r), fill=(b, b, min(255, b + 20)))
+        # A large star is a small plus sign.
+        for dx, dy in ((0, 0), (-r, 0), (r, 0), (0, -r), (0, r)):
+            put(x + dx, y + dy, (b, b, min(255, b + 20)))
     # Text is drawn on top of the stars so no star-free gap gives it away.
-    tx, ty = rng.randint(80, 600), rng.randint(120, 720)
-    d.text((tx, ty), V3, fill=(1, 1, 1), font=font)
+    tx, ty = rng.randint(MAP_MARGIN, 600), rng.randint(120, 720)
+    # A long code moves left, so that all of it is on the map.
+    tx = min(tx, W - MAP_MARGIN - width)
+    for x, y in text_pixels(V3):
+        put(tx + x, ty + y, (1, 1, 1))
     path = os.path.join(OUTPUT_DIR, "starmap.png")
-    img.save(path)
+    write_png(path, W, H, bytes(pixels))
     return path
 
 
 def main():
+    text_width(V3)  # Stop here, before any file is written.
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     # Seeded PRNG on purpose: same SEED must rebuild the same puzzle. Not used for secrets.
     rng = random.Random(SEED)  # nosec B311

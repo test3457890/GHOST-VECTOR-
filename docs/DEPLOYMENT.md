@@ -22,7 +22,7 @@ nano config/flags.env
 | Setting | What it does |
 |---|---|
 | `FLAG_G1`, `FLAG_G2`, `FLAG_G3` | Phase 1 flags in `AstroSec{...}` format |
-| `CODE_V1` to `CODE_V4` | Phase 2 marker codes. `CODE_V2` may only use A to Z, 0 to 9 and `_` because it's sent as Morse |
+| `CODE_V1` to `CODE_V4` | Phase 2 marker codes. `CODE_V2` may only use A to Z, 0 to 9 and `_` because it's sent as Morse. `CODE_V3` is drawn in the star map: printable ASCII, not only spaces, and 26 characters always fit (most codes fit up to about 40) |
 | `FLAG_FINAL` | Flag shown on HANDSHAKE.SYS after a correct master coordinate, for players to submit to CTFd. Leave it blank for judge-only scoring |
 | `PRIZE_KEY_HASH` | SHA256 of the master coordinate (step 3). Leave it blank and the final transmitter stays offline |
 | `TERMINAL_URL` | The terminal's address as players will see it. It's used in the CTFd FINAL challenge |
